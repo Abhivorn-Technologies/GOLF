@@ -64,9 +64,14 @@ export default async function ProductPage({ params }: ProductPageProps) {
     if (doc) {
         product = {
           id: doc._id.toString(),
+          slug: doc.slug,
           name: doc.title,
           brand: doc.brand,
           price: `₹${doc.price.toLocaleString('en-IN', { minimumFractionDigits: 2 })}`,
+          numericPrice: doc.price,
+          compareAtPriceStr: doc.compareAtPrice ? `₹${doc.compareAtPrice.toLocaleString('en-IN', { minimumFractionDigits: 2 })}` : null,
+          numericCompareAtPrice: doc.compareAtPrice || null,
+          compareAtPrice: doc.compareAtPrice ? `₹${doc.compareAtPrice.toLocaleString('en-IN', { minimumFractionDigits: 2 })}` : undefined,
           image: doc.images && doc.images.length > 0 ? doc.images[0] : '/images/golf.png',
           images: doc.images || [],
           category: doc.category,
@@ -97,6 +102,9 @@ export default async function ProductPage({ params }: ProductPageProps) {
           name: rDoc.title,
           brand: rDoc.brand,
           price: `₹${rDoc.price.toLocaleString('en-IN', { minimumFractionDigits: 2 })}`,
+          numericPrice: rDoc.price,
+          compareAtPriceStr: rDoc.compareAtPrice ? `₹${rDoc.compareAtPrice.toLocaleString('en-IN', { minimumFractionDigits: 2 })}` : null,
+          numericCompareAtPrice: rDoc.compareAtPrice || null,
           image: rDoc.images && rDoc.images.length > 0 ? rDoc.images[0] : '/images/golf.png',
           category: rDoc.category,
           slug: rDoc.slug

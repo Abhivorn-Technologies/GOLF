@@ -1,11 +1,12 @@
 import React from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { Plus, Search, Edit2, Trash2 } from 'lucide-react';
+import { Plus, Edit2, Trash2 } from 'lucide-react';
 import dbConnect from '@/lib/mongodb';
 import Product from '@/models/Product';
 import DeleteProductButton from '@/components/admin/DeleteProductButton';
 import Pagination from '@/components/admin/Pagination';
+import AdminSearchInput from '@/components/admin/AdminSearchInput';
 
 function resolveImg(src: string) {
   if (!src) return '/images/golf.png';
@@ -13,13 +14,23 @@ function resolveImg(src: string) {
   return `/images/${src}`;
 }
 
-async function getProducts(page: number, limit: number) {
+async function getProducts(page: number, limit: number, search: string) {
   try {
     await dbConnect();
     const skip = (page - 1) * limit;
+    const query: Record<string, any> = {};
+    if (search) {
+      const regex = { $regex: search.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), $options: 'i' };
+      query.$or = [
+        { title: regex },
+        { brand: regex },
+        { category: regex },
+        { sku: regex },
+      ];
+    }
     const [products, totalCount] = await Promise.all([
-      Product.find({}).sort({ createdAt: -1 }).skip(skip).limit(limit).lean(),
-      Product.countDocuments({})
+      Product.find(query).sort({ createdAt: -1 }).skip(skip).limit(limit).lean(),
+      Product.countDocuments(query)
     ]);
     const plainProducts = JSON.parse(JSON.stringify(products));
     return { products: plainProducts as any[], totalCount };
@@ -32,9 +43,10 @@ async function getProducts(page: number, limit: number) {
 export default async function ProductsPage(props: { searchParams: Promise<{ [key: string]: string | string[] | undefined }> }) {
   const searchParams = await props.searchParams;
   const page = Number(searchParams?.page) || 1;
+  const search = typeof searchParams?.search === 'string' ? searchParams.search.trim() : '';
   const limit = 10;
 
-  const { products, totalCount } = await getProducts(page, limit);
+  const { products, totalCount } = await getProducts(page, limit, search);
   const totalPages = Math.ceil(totalCount / limit);
 
   return (
@@ -55,15 +67,7 @@ export default async function ProductsPage(props: { searchParams: Promise<{ [key
 
       <div className="bg-white rounded-[24px] shadow-[0_8px_40px_rgba(0,0,0,0.04)] border-0 overflow-hidden">
         <div className="p-6 border-b border-gray-50 flex gap-4 bg-white items-center justify-between">
-          <div className="relative flex-1 max-w-md">
-            <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-            <input 
-              type="text" 
-              placeholder="Search products..." 
-              className="w-full pl-11 pr-4 py-3 rounded-xl bg-gray-50/50 border-transparent focus:bg-white focus:border-gray-200 focus:ring-4 focus:ring-gray-50 transition-all text-sm outline-none"
-              suppressHydrationWarning
-            />
-          </div>
+          <AdminSearchInput placeholder="Search products by name, brand, category..." />
         </div>
 
         <div className="overflow-x-auto">

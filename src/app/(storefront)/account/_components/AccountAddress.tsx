@@ -43,9 +43,51 @@ export default function AccountAddress() {
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
+
+    const trimmed = {
+      ...formData,
+      name: formData.name.trim(),
+      phone: formData.phone.trim(),
+      street: formData.street.trim(),
+      city: formData.city.trim(),
+      state: formData.state.trim(),
+      zip: formData.zip.trim(),
+      country: formData.country.trim(),
+    };
+
+    if (trimmed.name.length < 2) {
+      toast.error('Please enter a valid full name (at least 2 characters)');
+      return;
+    }
+    const cleanPhone = trimmed.phone.replace(/[\s\-()]/g, '').replace(/^(\+91|91|0)/, '');
+    if (!/^[6-9]\d{9}$/.test(cleanPhone)) {
+      toast.error('Please enter a valid 10-digit Indian mobile number');
+      return;
+    }
+    if (trimmed.street.length < 5) {
+      toast.error('Please enter a valid street address (at least 5 characters)');
+      return;
+    }
+    if (trimmed.city.length < 2) {
+      toast.error('Please enter a valid city');
+      return;
+    }
+    if (trimmed.state.length < 2) {
+      toast.error('Please enter a valid state');
+      return;
+    }
+    if (!/^[1-9]\d{5}$/.test(trimmed.zip)) {
+      toast.error('Please enter a valid 6-digit Indian pincode');
+      return;
+    }
+    if (trimmed.country.length < 2) {
+      toast.error('Please enter a valid country');
+      return;
+    }
+
     try {
       const method = editingId ? 'PUT' : 'POST';
-      const body = editingId ? { ...formData, _id: editingId } : formData;
+      const body = editingId ? { ...trimmed, _id: editingId } : trimmed;
 
       const res = await fetch('/api/user/addresses', {
         method,

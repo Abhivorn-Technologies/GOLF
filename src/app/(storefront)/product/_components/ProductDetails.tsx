@@ -18,6 +18,9 @@ function resolveImgSrc(src?: string) {
   }
   const clean = src.trim();
   if (clean.startsWith('http://') || clean.startsWith('https://') || clean.startsWith('data:') || clean.startsWith('/')) {
+    if (clean.includes('res.cloudinary.com') && clean.includes('/upload/') && !clean.includes('f_auto')) {
+      return clean.replace('/upload/', '/upload/f_auto,q_auto/');
+    }
     return clean;
   }
   return `/images/${clean}`;
@@ -291,7 +294,7 @@ export default function ProductDetails({ product, relatedProducts = [] }: Produc
         <div className="flex flex-col md:flex-row gap-[64px] mb-[64px]">
           
           {/* Left: Product Image Area */}
-          <div className="flex-1">
+          <div className="flex-1 md:sticky md:top-24 md:self-start">
             <div className="w-full aspect-[4/3] bg-[#fbf9f9] border border-[#c1c9bf] rounded-[16px] flex items-center justify-center p-[48px] relative">
               <WishlistButton productId={product.id || (product as any)._id} />
               <div className="w-full h-full bg-zinc-100 flex items-center justify-center rounded-[8px] overflow-hidden mix-blend-multiply relative">
@@ -359,8 +362,31 @@ export default function ProductDetails({ product, relatedProducts = [] }: Produc
               {product.brand}
             </span>
 
-            <div className="font-['Hanken_Grotesk'] font-semibold text-[32px] text-[#1b1c1c] mb-[32px]">
-              {displayedPrice}
+            <div className="mb-[20px] sm:mb-[32px]">
+              {(() => {
+                const salePrice = parsePrice(product.price);
+                const rawMrp = (product as any).numericCompareAtPrice || (product as any).compareAtPrice;
+                const mrpPrice = rawMrp ? parsePrice(rawMrp) : 0;
+                const hasDiscount = mrpPrice > salePrice;
+                const discountPct = hasDiscount ? Math.round(((mrpPrice - salePrice) / mrpPrice) * 100) : 0;
+                return (
+                  <div className="flex items-center gap-2 sm:gap-3 flex-wrap">
+                    <span className={`font-['Hanken_Grotesk'] font-semibold text-[24px] sm:text-[32px] leading-tight ${hasDiscount ? 'text-red-600' : 'text-[#1b1c1c]'}`}>
+                      {displayedPrice}
+                    </span>
+                    {hasDiscount && (
+                      <>
+                        <span className="font-['Hanken_Grotesk'] text-[16px] sm:text-[20px] text-gray-400 line-through font-medium">
+                          {formatPrice(mrpPrice * quantity)}
+                        </span>
+                        <span className="bg-red-600 text-white text-[11px] sm:text-[12px] font-bold px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-sm uppercase tracking-wider whitespace-nowrap">
+                          {discountPct}% OFF
+                        </span>
+                      </>
+                    )}
+                  </div>
+                );
+              })()}
             </div>
 
             <p className="font-['Hanken_Grotesk'] text-[#4c4546] text-[16px] leading-[1.6] mb-[32px] whitespace-pre-wrap">
@@ -520,7 +546,7 @@ export default function ProductDetails({ product, relatedProducts = [] }: Produc
                 </div>
               )}
 
-              {!hasVariants && dynamicVariants.map((attr: any) => attr.values.length > 1 ? (
+              {dynamicVariants.map((attr: any) => attr.values.length > 1 ? (
                 <div key={attr.key}>
                   <span className="text-sm font-bold text-gray-900 uppercase tracking-wider mb-3 block">{attr.key}</span>
                   <div className="flex flex-wrap gap-3">
@@ -547,10 +573,10 @@ export default function ProductDetails({ product, relatedProducts = [] }: Produc
             </div>
 
             {/* Add to Cart Actions */}
-            <div className="flex items-center gap-[16px]">
+            <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-[16px]">
               
               {/* Quantity Selector */}
-              <div className="flex items-center border border-[#c1c9bf] rounded-[8px] h-[56px] w-[128px] overflow-hidden bg-white">
+              <div className="flex items-center border border-[#c1c9bf] rounded-[8px] h-[52px] sm:h-[56px] w-full sm:w-[128px] overflow-hidden bg-white shrink-0">
                 <button 
                   onClick={handleDecrease}
                   className="w-[40px] h-full flex items-center justify-center text-[#1b1c1c] hover:bg-[#f4f6f4] transition-colors"
@@ -572,22 +598,22 @@ export default function ProductDetails({ product, relatedProducts = [] }: Produc
               {isInCart ? (
                 <button 
                   onClick={handleRemoveFromCart}
-                  className="flex-1 h-[56px] bg-red-50 text-red-600 rounded-[8px] font-['Hanken_Grotesk'] font-medium text-[16px] flex items-center justify-center gap-[12px] hover:bg-red-100 transition-colors shadow-sm"
+                  className="w-full sm:flex-1 h-[52px] sm:h-[56px] px-4 bg-red-50 text-red-600 rounded-[8px] font-['Hanken_Grotesk'] font-medium text-[16px] flex items-center justify-center gap-[10px] hover:bg-red-100 transition-colors shadow-sm whitespace-nowrap"
                 >
-                  <Trash2 className="w-5 h-5" />
+                  <Trash2 className="w-5 h-5 shrink-0" />
                   <span>Remove</span>
                 </button>
               ) : (
                 <button 
                   onClick={handleAddToCart}
                   disabled={isAdding}
-                  className="flex-1 h-[56px] bg-[#1b1c1c] text-white rounded-[8px] font-['Hanken_Grotesk'] font-medium text-[16px] flex items-center justify-center gap-[12px] hover:bg-[#333] transition-colors shadow-sm disabled:opacity-75"
+                  className="w-full sm:flex-1 h-[52px] sm:h-[56px] px-4 bg-[#1b1c1c] text-white rounded-[8px] font-['Hanken_Grotesk'] font-medium text-[16px] flex items-center justify-center gap-[10px] hover:bg-[#333] transition-colors shadow-sm disabled:opacity-75 whitespace-nowrap"
                 >
                   {isAdding ? (
                     <span className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin"></span>
                   ) : (
                     <>
-                      <ShoppingCart className="w-5 h-5" />
+                      <ShoppingCart className="w-5 h-5 shrink-0" />
                       <span>Add to Cart</span>
                     </>
                   )}
@@ -598,7 +624,7 @@ export default function ProductDetails({ product, relatedProducts = [] }: Produc
               <button 
                 onClick={handleBuyNow}
                 disabled={isAdding}
-                className="flex-1 h-[56px] bg-green-700 text-white rounded-[8px] font-['Hanken_Grotesk'] font-bold text-[16px] flex items-center justify-center hover:bg-green-800 transition-colors shadow-sm disabled:opacity-75"
+                className="w-full sm:flex-1 h-[52px] sm:h-[56px] px-4 bg-green-700 text-white rounded-[8px] font-['Hanken_Grotesk'] font-bold text-[16px] flex items-center justify-center hover:bg-green-800 transition-colors shadow-sm disabled:opacity-75 whitespace-nowrap"
               >
                 Buy Now
               </button>

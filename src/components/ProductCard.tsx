@@ -30,11 +30,15 @@ export default function ProductCard({ product }: { product: any }) {
         <div className="w-full h-full flex items-center justify-center">
           {(() => {
             const rawImg = product.image || (Array.isArray(product.images) ? product.images[0] : null) || '';
-            const imgSrc = !rawImg ? '/images/golf.png' : (rawImg.startsWith('http') || rawImg.startsWith('data:') || rawImg.startsWith('/') ? rawImg : `/images/${rawImg}`);
+            let imgSrc = !rawImg ? '/images/golf.png' : (rawImg.startsWith('http') || rawImg.startsWith('data:') || rawImg.startsWith('/') ? rawImg : `/images/${rawImg}`);
+            if (imgSrc.includes('res.cloudinary.com') && imgSrc.includes('/upload/') && !imgSrc.includes('f_auto')) {
+              imgSrc = imgSrc.replace('/upload/', '/upload/f_auto,q_auto/');
+            }
             return (
               <img 
                 src={imgSrc} 
                 alt={product.name || product.title || 'Product'} 
+                loading="lazy"
                 onError={(e) => { (e.target as HTMLImageElement).src = '/images/golf.png'; }}
                 className="w-full h-full object-contain p-4 mix-blend-multiply opacity-95 group-hover:scale-110 transition-transform duration-700 ease-out" 
               />
