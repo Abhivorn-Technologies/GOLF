@@ -294,7 +294,7 @@ export default function ProductDetails({ product, relatedProducts = [] }: Produc
         <div className="flex flex-col md:flex-row gap-[64px] mb-[64px]">
           
           {/* Left: Product Image Area */}
-          <div className="flex-1 md:sticky md:top-24 md:self-start">
+          <div className="w-full md:w-1/2 min-w-0 md:sticky md:top-24 md:self-start">
             <div className="w-full aspect-[4/3] bg-[#fbf9f9] border border-[#c1c9bf] rounded-[16px] flex items-center justify-center p-[48px] relative">
               <WishlistButton productId={product.id || (product as any)._id} />
               <div className="w-full h-full bg-zinc-100 flex items-center justify-center rounded-[8px] overflow-hidden mix-blend-multiply relative">
@@ -354,7 +354,7 @@ export default function ProductDetails({ product, relatedProducts = [] }: Produc
           </div>
 
           {/* Right: Product Details & Actions */}
-          <div className="flex-1 flex flex-col pt-[24px]">
+          <div className="w-full md:w-1/2 min-w-0 flex flex-col pt-[24px]">
             <h1 className="font-['EB_Garamond'] font-bold text-[40px] text-[#1b1c1c] leading-[1.1] mb-[8px]">
               {product.name}
             </h1>
@@ -570,6 +570,35 @@ export default function ProductDetails({ product, relatedProducts = [] }: Produc
                   </div>
                 </div>
               ) : null)}
+
+              {/* Single-value Attributes & Product Specifications Box */}
+              {(() => {
+                const specItems: { key: string; value: string }[] = [];
+                if (product.gender) specItems.push({ key: 'Gender', value: product.gender });
+                if (product.type) specItems.push({ key: 'Type', value: product.type });
+                if (styles.length === 1 || (hasVariants && product.style)) specItems.push({ key: 'Style', value: product.style! });
+                if (lofts.length === 1 || (hasVariants && product.loft)) specItems.push({ key: 'Loft', value: product.loft! });
+                if (sizes.length === 1 && !hasVariants) specItems.push({ key: 'Size', value: product.size! });
+                dynamicVariants
+                  .filter((attr: any) => attr.values.length === 1)
+                  .forEach((attr: any) => specItems.push({ key: attr.key, value: attr.values[0].name }));
+
+                if (specItems.length === 0) return null;
+
+                return (
+                  <div className="bg-[#fbf9f9] border border-[#e5e7eb] rounded-xl p-4">
+                    <span className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-3 block">Specifications</span>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      {specItems.map((item) => (
+                        <div key={item.key} className="bg-white border border-gray-200 rounded-lg px-3.5 py-2.5 flex flex-col">
+                          <span className="text-[11px] font-semibold text-gray-400 uppercase tracking-wider">{item.key}</span>
+                          <span className="text-sm font-semibold text-gray-900 mt-0.5">{item.value}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                );
+              })()}
             </div>
 
             {/* Add to Cart Actions */}
